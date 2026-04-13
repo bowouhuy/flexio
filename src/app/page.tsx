@@ -1,65 +1,110 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getLogs, getPlans, WorkoutLog, WorkoutPlan } from "@/lib/db";
 
-export default function Home() {
+export default function HomePage() {
+  const [plans, setPlans] = useState<WorkoutPlan[]>([]);
+  const [logs, setLogs] = useState<WorkoutLog[]>([]);
+
+  useEffect(() => {
+    getPlans().then(setPlans);
+    getLogs().then(setLogs);
+  }, []);
+
+  const todayLogs = logs.filter(
+    (l) => new Date(l.date).toDateString() === new Date().toDateString()
+  );
+
+  const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const todayPlan = plans.flatMap((p) => p.schedule).find((d) => d.day === todayName);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-indigo-400">Flexio</h1>
+        <p className="text-slate-400 text-sm">
+          {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+        </p>
+      </div>
+
+      <section className="bg-slate-800 rounded-2xl p-4">
+        <h2 className="text-lg font-semibold mb-3">Today — {todayName}</h2>
+        {todayPlan ? (
+          <div>
+            <p className="text-indigo-300 font-medium mb-2">{todayPlan.focus}</p>
+            <ul className="space-y-1">
+              {todayPlan.exercises.map((ex, i) => (
+                <li key={i} className="flex justify-between text-sm text-slate-300">
+                  <span>{ex.name}</span>
+                  <span className="text-slate-500">{ex.sets}×{ex.reps}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/log"
+              className="mt-3 block text-center bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl py-2 text-sm font-medium transition-colors"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+              Log This Workout
+            </Link>
+          </div>
+        ) : (
+          <div className="text-slate-400 text-sm">
+            <p>No workout scheduled for today.</p>
+            <Link href="/plans" className="text-indigo-400 hover:underline mt-1 inline-block">
+              Create or generate a plan →
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {todayLogs.length > 0 && (
+        <section className="bg-slate-800 rounded-2xl p-4">
+          <h2 className="text-lg font-semibold mb-2">Logged Today</h2>
+          <p className="text-slate-300 text-sm">
+            {todayLogs.length} set{todayLogs.length !== 1 ? "s" : ""} recorded
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        </section>
+      )}
+
+      <section className="grid grid-cols-3 gap-3">
+        {[
+          { label: "Plans", value: plans.length, href: "/plans" },
+          { label: "Total Sets", value: logs.length, href: "/log" },
+          { label: "Today", value: todayLogs.length, href: "/log" },
+        ].map((stat) => (
+          <Link
+            key={stat.label}
+            href={stat.href}
+            className="bg-slate-800 rounded-xl p-3 text-center hover:bg-slate-700 transition-colors"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <p className="text-2xl font-bold text-indigo-400">{stat.value}</p>
+            <p className="text-xs text-slate-400 mt-0.5">{stat.label}</p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Quick Actions</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/plans/generate" className="bg-indigo-600 hover:bg-indigo-500 rounded-xl p-4 transition-colors">
+            <p className="text-lg">⚡</p>
+            <p className="font-semibold text-sm mt-1">Generate Plan</p>
+          </Link>
+          <Link href="/log" className="bg-slate-800 hover:bg-slate-700 rounded-xl p-4 transition-colors">
+            <p className="text-lg">✏️</p>
+            <p className="font-semibold text-sm mt-1">Log Workout</p>
+          </Link>
+          <Link href="/progress" className="bg-slate-800 hover:bg-slate-700 rounded-xl p-4 transition-colors">
+            <p className="text-lg">📊</p>
+            <p className="font-semibold text-sm mt-1">Track Progress</p>
+          </Link>
+          <Link href="/plans" className="bg-slate-800 hover:bg-slate-700 rounded-xl p-4 transition-colors">
+            <p className="text-lg">📋</p>
+            <p className="font-semibold text-sm mt-1">My Plans</p>
+          </Link>
         </div>
-      </main>
+      </section>
     </div>
   );
 }
